@@ -1,0 +1,24 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title>Session</title>
+</head>
+<body>
+<h1 th:text="${movieSession.id == null} ? 'New session' : 'Edit session'"></h1>
+<form th:object="${movieSession}"
+      th:action="${movieSession.id == null} ? @{/admin/sessions/new} : @{/admin/sessions/{id}/edit(id=${movieSession.id})}"
+      method="post">
+    <p><label>Movie: <input type="text" th:field="*{movieTitle}" placeholder="Specify the movie title" required></label></p>
+    <p><label>Date and time: <input type="text" th:field="*{startTime}" placeholder="2026-12-05 18:00" required></label></p>
+    <p><label>Hall: <input type="number" min="1" max="6" th:field="*{hall}" required></label></p>
+    <p><label>Price: <input type="number" step="0.10" min="1" th:field="*{price}" required></label></p>
+    <button type="submit" class="save-btn">Save</button>
+    <a th:href="@{/admin/sessions}">Cancel</a>
+</form>
+</body>
+</html>
