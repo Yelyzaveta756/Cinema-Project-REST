@@ -7,12 +7,12 @@ import com.example.cinema.service.TicketOrder;
 import com.example.cinema.service.TicketService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-@Controller
+@RestController
+@RequestMapping("/sessions")
 public class GuestController {
 
     @Autowired
@@ -29,13 +29,13 @@ public class GuestController {
         return "redirect:/sessions";
     }
 
-    @GetMapping("/sessions")
+    @GetMapping
     public String sessions(Model model) {
         model.addAttribute("sessions", sessionService.findAll());
         return "sessions";
     }
 
-    @GetMapping("/sessions/{id}")
+    @GetMapping("/{id}")
     public String sessionDetails(@PathVariable Long id, Model model) {
         Session session = sessionService.findById(id);
         if (session == null) {
@@ -46,7 +46,7 @@ public class GuestController {
         return "session-details";
     }
 
-    @PostMapping("/sessions/{id}/book")
+    @PostMapping("/{id}/book")
     public String book(@PathVariable Long id,
                        @RequestParam(required = false) Long seatId,
                        @RequestParam String customerName,
