@@ -37,7 +37,7 @@ public class AdminController implements AdminApi {
         return sessionService.getOrThrow(id);
     }
 
-    // create path for session
+    // post path for session
     @Override
     public ResponseEntity<Session> createSession(Session session) {
         Session saved = sessionService.create(session);
@@ -46,10 +46,22 @@ public class AdminController implements AdminApi {
                 .body(saved);
     }
 
-    // update path for session
+    // put path for session
     @Override
     public Session updateSession(Long id, Session session) {
         return sessionService.update(id, session);
+    }
+
+    // patch (RFC 7386) path for session
+    @Override
+    public Session mergePatchSession(Long id, String patch) {
+        return sessionService.mergePatch(id, patch);
+    }
+
+    // patch (RFC 6902) path for session
+    @Override
+    public Session jsonPatchSession(Long id, String patch) {
+        return sessionService.jsonPatch(id, patch);
     }
 
     // delete path for session

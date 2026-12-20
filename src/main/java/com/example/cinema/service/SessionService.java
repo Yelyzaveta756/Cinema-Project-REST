@@ -19,10 +19,17 @@ public class SessionService {
     private SessionRepository sessionRepository;
     private SeatRepository seatRepository;
     private SeatLayout seatLayout;
+    private SessionPatcher sessionPatcher;
+
 
     @Autowired
     public void setSessionRepository(SessionRepository sessionRepository) {
         this.sessionRepository = sessionRepository;
+    }
+
+    @Autowired
+    public void setSessionPatcher(SessionPatcher sessionPatcher) {
+        this.sessionPatcher = sessionPatcher;
     }
 
     @Autowired
@@ -118,6 +125,29 @@ public class SessionService {
         int totalPages = (int) Math.ceil((double) filtered.size() / size);
 
         return new PageResponse<>(filtered.subList(from, to), page, size, filtered.size(), totalPages);
+    }
+
+    public Session jsonPatch(Long id, String body) {
+        Session existing = getOrThrow(id);
+        Session patched = sessionPatcher.applyJsonPatch(existing, body);
+        validate(patched);
+        copyFields(patched, existing);
+        return existing;
+    }
+
+    public Session mergePatch(Long id, String body) {
+        Session existing = getOrThrow(id);
+        Session patched = sessionPatcher.applyMergePatch(existing, body);
+        validate(patched);
+        copyFields(patched, existing);
+        return existing;
+    }
+
+    private void copyFields(Session from, Session to) {
+        to.setMovieTitle(from.getMovieTitle());
+        to.setStartTime(from.getStartTime());
+        to.setHall(from.getHall());
+        to.setPrice(from.getPrice());
     }
 
 
