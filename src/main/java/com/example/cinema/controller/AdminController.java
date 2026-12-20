@@ -1,79 +1,80 @@
 package com.example.cinema.controller;
 
+import com.example.cinema.controller.api.AdminApi;
+import com.example.cinema.controller.dto.PageResponse;
 import com.example.cinema.model.Session;
+import com.example.cinema.model.Ticket;
 import com.example.cinema.service.SessionService;
 import com.example.cinema.service.TicketService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.ui.Model;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
+import java.util.List;
+
 @RestController
-@RequestMapping("/admin")
-public class AdminController {
+public class AdminController implements AdminApi {
 
-    @Autowired
-    private SessionService sessionService;
+    private final SessionService sessionService;
+    private final TicketService ticketService;
 
-    @Autowired
-    private TicketService ticketService;
-
-    // сеанси
-
-    @GetMapping("/sessions")
-    public String sessions(Model model) {
-        model.addAttribute("sessions", sessionService.findAll());
-        return "admin-sessions";
+    public AdminController(SessionService sessionService, TicketService ticketService) {
+        this.sessionService = sessionService;
+        this.ticketService = ticketService;
     }
 
-    @GetMapping("/sessions/new")
-    public String newSessionForm(Model model) {
-        Session session = new Session();
-        model.addAttribute("movieSession", session);
-        return "session-form";
+    // get all sessions
+    @Override
+    public PageResponse<Session> sessions(String movie, Integer hall,
+                                          Double minPrice, Double maxPrice,
+                                          int page, int size) {
+        return sessionService.search(movie, hall, minPrice, maxPrice, page, size);
     }
 
-    @PostMapping("/sessions/new")
-    public String createSession(@ModelAttribute("movieSession") Session session) {
-        session.setId(null);
-        sessionService.save(session);
-        return "redirect:/admin/sessions";
+    // get path dy id for session
+    @Override
+    public Session getSession(Long id) {
+        return sessionService.getOrThrow(id);
     }
 
-    @GetMapping("/sessions/{id}/edit")
-    public String editSessionForm(@PathVariable Long id, Model model) {
-        Session session = sessionService.findById(id);
-        if (session == null) {
-            return "redirect:/admin/sessions";
-        }
-        model.addAttribute("movieSession", session);
-        return "session-form";
+    // create path for session
+    @Override
+    public ResponseEntity<Session> createSession(Session session) {
+        Session saved = sessionService.create(session);
+        return ResponseEntity
+                .created(URI.create("/admin/sessions/" + saved.getId()))
+                .body(saved);
     }
 
-    @PostMapping("/sessions/{id}/edit")
-    public String updateSession(@PathVariable Long id,
-                                @ModelAttribute("movieSession") Session session) {
-        session.setId(id);
-        sessionService.save(session);
-        return "redirect:/admin/sessions";
+    // update path for session
+    @Override
+    public Session updateSession(Long id, Session session) {
+        return sessionService.update(id, session);
     }
 
-    @PostMapping("/sessions/{id}/delete")
-    public String deleteSession(@PathVariable Long id) {
-        sessionService.delete(id);
-        return "redirect:/admin/sessions";
+    // delete path for session
+    @Override
+    public ResponseEntity<Void> deleteSession(Long id) {
+        sessionService.deleteSession(id);
+        return ResponseEntity.noContent().build();
     }
 
-    // квитки
-
-    @GetMapping("/tickets")
-    public String tickets(Model model) {
-        model.addAttribute("tickets", ticketService.findAll());
-        return "admin-tickets";
+    // get all tickets
+    @Override
+    public List<Ticket> tickets() {
+        return ticketService.findAll();
     }
 
-    @PostMapping("/tickets/{id}/delete")
-    public String deleteTicket(@PathVariable Long id) {
-        ticketService.delete(id);
-        return "redirect:/admin/tickets";
+    // get path by id for ticket
+    @Override
+    public Ticket getTicket(Long id) {
+        return ticketService.getOrThrow(id);
+    }
+
+    // delete path for ticket
+    @Override
+    public ResponseEntity<Void> deleteTicket(@PathVariable Long id) {
+        ticketService.deleteTicket(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,5 +1,7 @@
 package com.example.cinema.service;
 
+import com.example.cinema.controller.dto.PageResponse;
+import com.example.cinema.exception.ResourceNotFoundException;
 import com.example.cinema.model.Seat;
 import com.example.cinema.model.Session;
 
@@ -33,31 +35,89 @@ public class SessionService {
         this.seatLayout = seatLayout;
     }
 
-
     public List<Session> findAll () {
         return sessionRepository.findAll();
-    }
-
-    public Session findById (Long id) {
-        return sessionRepository.findById(id);
     }
 
     public List<Seat> findSeats (Long sessionId) {
         return seatRepository.findBySessionId(sessionId);
     }
 
-
     public Session save(Session session){
         boolean isNew = session.getId() == null;
         Session saved = sessionRepository.save(session);
         if (isNew) {
-            seatLayout.createSeats(saved).forEach(seatRepository::save);
+            seatLayout.createSeats(saved).forEach(seatRepository::save); // seat -> seatRepository.save(seat)
         }
         return saved;
     }
 
-    public void delete(Long id) {
+    public void deleteSession(Long id) {
         sessionRepository.deleteById(id);
+    }
+
+    public Session getOrThrow(Long id) {
+        Session session = sessionRepository.findById(id);
+        if (session == null) {
+            throw new ResourceNotFoundException("Session with id " + id + " not found");
+        }
+        return session;
+    }
+
+    public Session create(Session session) {
+        validate(session);
+        session.setId(null);
+        return save(session);
+    }
+
+    public Session update(Long id, Session data) {
+        validate(data);
+        Session existingSession = getOrThrow(id);
+        existingSession.setMovieTitle(data.getMovieTitle());
+        existingSession.setStartTime(data.getStartTime());
+        existingSession.setHall(data.getHall());
+        existingSession.setPrice(data.getPrice());
+        return existingSession;
+    }
+
+    private void validate(Session s) {
+        if (s.getMovieTitle() == null || s.getMovieTitle().isBlank()) {
+            throw new IllegalArgumentException("movieTitle must not be empty");
+        }
+        if (s.getStartTime() == null || s.getStartTime().isBlank()) {
+            throw new IllegalArgumentException("startTime must not be empty");
+        }
+        if (s.getHall() < 1 || s.getHall() > 6) {
+            throw new IllegalArgumentException("hall must be between 1 and 6");
+        }
+        if (s.getPrice() <= 0) {
+            throw new IllegalArgumentException("price must be positive");
+        }
+    }
+
+    public PageResponse<Session> search(String movie, Integer hall,
+                                        Double minPrice, Double maxPrice,
+                                        int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("page must be 0 or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("size must be between 1 and 100");
+        }
+
+        List<Session> filtered = sessionRepository.findAll().stream()
+                .filter(s -> movie == null || movie.isBlank()
+                        || s.getMovieTitle().toLowerCase().contains(movie.toLowerCase()))
+                .filter(s -> hall == null || s.getHall() == hall)
+                .filter(s -> minPrice == null || s.getPrice() >= minPrice)
+                .filter(s -> maxPrice == null || s.getPrice() <= maxPrice)
+                .toList();
+
+        int from = (int) Math.min((long) page * size, filtered.size());
+        int to = Math.min(from + size, filtered.size());
+        int totalPages = (int) Math.ceil((double) filtered.size() / size);
+
+        return new PageResponse<>(filtered.subList(from, to), page, size, filtered.size(), totalPages);
     }
 
 

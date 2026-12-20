@@ -1,35 +1,29 @@
 package com.example.cinema.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Session {
 
+    @Schema(description = "Session identifier", example = "1")
     private Long id;
+
+    @Schema(description = "Movie title", example = "Dune")
     private String movieTitle;
+
+    @Schema(description = "Start date and time", example = "2026-12-05 18:00")
     private String startTime;
+
+    @Schema(description = "Hall number (1-6)", example = "1")
     private int hall;
+
+    @Schema(description = "Base ticket price", example = "150.0")
     private double price;
-
-    public Session() {}
-
-    public Session(Long id, String movieTitle, String startTime, int hall, double price) {
-        this.id = id;
-        this.movieTitle = movieTitle;
-        this.startTime = startTime;
-        this.hall = hall;
-        this.price = price;
-    }
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public String getMovieTitle() { return movieTitle; }
-    public void setMovieTitle(String movieTitle) { this.movieTitle = movieTitle; }
-
-    public String getStartTime() { return startTime; }
-    public void setStartTime(String startTime) { this.startTime = startTime; }
-
-    public int getHall() { return hall; }
-    public void setHall(int hall) { this.hall = hall; }
-
-    public double getPrice() { return price; }
-    public void setPrice(double price) { this.price = price; }
 }

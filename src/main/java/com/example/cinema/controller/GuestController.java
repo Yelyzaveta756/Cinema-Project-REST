@@ -1,74 +1,56 @@
 package com.example.cinema.controller;
 
+import com.example.cinema.controller.api.GuestApi;
+import com.example.cinema.controller.dto.BookingRequest;
+import com.example.cinema.model.Seat;
 import com.example.cinema.model.Session;
 import com.example.cinema.model.Ticket;
 import com.example.cinema.service.SessionService;
-import com.example.cinema.service.TicketOrder;
 import com.example.cinema.service.TicketService;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.ui.Model;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.net.URI;
+import java.util.List;
 
 @RestController
-@RequestMapping("/sessions")
-public class GuestController {
+public class GuestController implements GuestApi {
 
-    @Autowired
-    private SessionService sessionService;
+    private final SessionService sessionService;
+    private final TicketService ticketService;
 
-    @Autowired
-    private TicketService ticketService;
-
-    @Autowired
-    private ObjectProvider<TicketOrder> orderProvider;
-
-    @GetMapping("/")
-    public String home() {
-        return "redirect:/sessions";
+    public GuestController(SessionService sessionService, TicketService ticketService) {
+        this.sessionService = sessionService;
+        this.ticketService = ticketService;
     }
 
-    @GetMapping
-    public String sessions(Model model) {
-        model.addAttribute("sessions", sessionService.findAll());
-        return "sessions";
+    // всі обробки помилок виносяться в сервіси
+    // get all sessions
+    @Override
+    public List<Session> sessions() {
+        return sessionService.findAll();
     }
 
-    @GetMapping("/{id}")
-    public String sessionDetails(@PathVariable Long id, Model model) {
-        Session session = sessionService.findById(id);
-        if (session == null) {
-            return "redirect:/sessions";
-        }
-        model.addAttribute("movieSession", session);
-        model.addAttribute("seats", sessionService.findSeats(id));
-        return "session-details";
+    // get path by id for sessions
+    @Override
+    public Session getSession(Long id) {
+        return sessionService.getOrThrow(id);
     }
 
-    @PostMapping("/{id}/book")
-    public String book(@PathVariable Long id,
-                       @RequestParam(required = false) Long seatId,
-                       @RequestParam String customerName,
-                       RedirectAttributes redirect) {
-        if (seatId == null) {
-            redirect.addFlashAttribute("error", "Choose a seat!");
-            redirect.addFlashAttribute("customerName", customerName);
-            return "redirect:/sessions/" + id;
-        }
-
-        TicketOrder order = orderProvider.getObject();   // prototype object
-        order.setSeatId(seatId);
-        order.setCustomerName(customerName);
-
-        try {
-            Ticket ticket = ticketService.book(order.getSeatId(), order.getCustomerName());
-            redirect.addFlashAttribute("message",
-                    "Ticket №" + ticket.getId() + " issued. Price: " + ticket.getPrice());
-        } catch (RuntimeException e) {
-            redirect.addFlashAttribute("error", e.getMessage());
-            redirect.addFlashAttribute("customerName", customerName);
-        }
-        return "redirect:/sessions/" + id;
+    // get all seats in current session
+    @Override
+    public List<Seat> getSeats(Long id) {
+        sessionService.getOrThrow(id);
+        return sessionService.findSeats(id);
     }
+
+    // post path for sessions
+    @Override
+    public ResponseEntity<Ticket> book(Long id, BookingRequest request) {
+        Ticket ticket = ticketService.book(id, request.getSeatId(), request.getCustomerName());
+        return ResponseEntity
+                .created(URI.create("/tickets/" + ticket.getId()))
+                .body(ticket);
+    }
+
 }

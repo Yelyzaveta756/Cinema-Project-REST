@@ -20,4 +20,10 @@ public class GlobalExceptionHandler {
     public ErrorResponse badRequest(IllegalArgumentException ex) {
         return ErrorResponse.create(ex, HttpStatus.BAD_REQUEST, ex.getMessage());
     }
+
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)           // 409
+    public ErrorResponse conflict(ConflictException ex) {
+        return ErrorResponse.create(ex, HttpStatus.CONFLICT, ex.getMessage());
+    }
 }
