@@ -5,6 +5,8 @@ import com.example.cinema.service.SessionService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+
 @Component
 public class DataSeeder implements CommandLineRunner {
 
@@ -16,10 +18,10 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        sessionService.save(new Session(null, "Dune", "2026-12-05 18:00", 1, 150));
-        sessionService.save(new Session(null, "Batman", "2026-12-05 20:30", 2, 180));
-        sessionService.save(new Session(null, "Ebenezer", "2026-12-10 14:45", 5, 200));
-        sessionService.save(new Session(null, "Interstellar", "2026-12-11 21:00", 6, 220));
+        sessionService.save(new Session(null, "Dune", LocalDateTime.of(2026, 12, 5, 18, 0), 1, 150.0));
+        sessionService.save(new Session(null, "Batman", LocalDateTime.of(2026, 12, 5, 20, 30), 2, 180.0));
+        sessionService.save(new Session(null, "Ebenezer", LocalDateTime.of(2026, 12, 10, 14, 45), 5, 200.0));
+        sessionService.save(new Session(null, "Interstellar", LocalDateTime.of(2026, 12, 11, 21, 0), 6, 220.0));
     }
 }
 

@@ -118,6 +118,14 @@ public final class ApiExamples {
             {"title": "Bad Request", "status": 400, "detail": "movieTitle must not be empty"}
             """;
 
+    public static final String BAD_PRICE_RANGE = """
+            {"title": "Bad Request", "status": 400, "detail": "minPrice must not be greater than maxPrice"}
+            """;
+
+    public static final String BAD_PARAM_TYPE = """
+            {"title": "Bad Request", "status": 400, "detail": "Parameter 'page' must be a number"}
+            """;
+
     public static final String BAD_PATCH_OPERATION = """
             {"title": "Bad Request", "status": 400, "detail": "Patch cannot be applied: no such path in target JSON document"}
             """;

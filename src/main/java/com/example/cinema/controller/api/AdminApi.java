@@ -5,7 +5,6 @@ import com.example.cinema.model.Session;
 import com.example.cinema.model.Ticket;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -24,19 +23,15 @@ import java.util.List;
 public interface AdminApi {
 
     // sessions
-
-    @Operation(summary = "Search sessions",
-            description = "Returns one page of sessions. All filters are optional and combined with AND: "
-                    + "movie is a case-insensitive part of the title, hall is an exact match, "
-                    + "minPrice and maxPrice limit the base price.")
     @ApiResponse(responseCode = "200", description = "Page returned",
-            content = @Content(schema = @Schema(implementation = PageResponse.class),
-                    examples = @ExampleObject(value = ApiExamples.SESSION_PAGE)))
-    @ApiResponse(responseCode = "400", description = "Invalid page or size",
+            content = @Content(examples = @ExampleObject(value = ApiExamples.SESSION_PAGE)))
+    @ApiResponse(responseCode = "400", description = "Invalid page, size, price range or parameter type",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = {
                             @ExampleObject(name = "Negative page", value = ApiExamples.BAD_PAGE),
-                            @ExampleObject(name = "Size out of range", value = ApiExamples.BAD_SIZE)}))
+                            @ExampleObject(name = "Size out of range", value = ApiExamples.BAD_SIZE),
+                            @ExampleObject(name = "minPrice above maxPrice", value = ApiExamples.BAD_PRICE_RANGE),
+                            @ExampleObject(name = "Not a number", value = ApiExamples.BAD_PARAM_TYPE)}))
     @GetMapping("/sessions")
     PageResponse<Session> sessions(
             @Parameter(description = "Part of the movie title", example = "dune")
@@ -52,7 +47,9 @@ public interface AdminApi {
             @Parameter(description = "Page size, from 1 to 100", example = "10")
             @RequestParam(name = "size", defaultValue = "10") int size);
 
-    @Operation(summary = "Get session", description = "Returns one session by its identifier.")
+
+    @Operation(operationId = "adminGetSession", summary = "Get session",
+            description = "Returns one session by its identifier.")
     @ApiResponse(responseCode = "200", description = "Session found",
             content = @Content(schema = @Schema(implementation = Session.class),
                     examples = @ExampleObject(value = ApiExamples.SESSION)))
@@ -64,12 +61,11 @@ public interface AdminApi {
             @Parameter(description = "Session identifier", example = "1")
             @PathVariable("id") Long id);
 
+
     @Operation(summary = "Create session",
             description = "Creates a session and generates its seats (5 rows of 10). "
                     + "The id in the body is ignored. Hall must be 1-6, price must be positive.")
     @ApiResponse(responseCode = "201", description = "Session created",
-            headers = @Header(name = "Location", description = "URL of the created session",
-                    schema = @Schema(type = "string", example = "/admin/sessions/4")),
             content = @Content(schema = @Schema(implementation = Session.class),
                     examples = @ExampleObject(value = ApiExamples.SESSION_CREATED)))
     @ApiResponse(responseCode = "400", description = "Invalid session data",
@@ -85,6 +81,7 @@ public interface AdminApi {
                             examples = @ExampleObject(value = ApiExamples.SESSION_CREATE_BODY)))
             @RequestBody Session session);
 
+
     @Operation(summary = "Replace session",
             description = "Fully updates movie, time, hall and price. The id cannot be changed.")
     @ApiResponse(responseCode = "200", description = "Session updated",
@@ -93,6 +90,7 @@ public interface AdminApi {
     @ApiResponse(responseCode = "400", description = "Invalid session data",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = {
+                            @ExampleObject(name = "Empty title", value = ApiExamples.BAD_TITLE),
                             @ExampleObject(name = "Hall out of range", value = ApiExamples.BAD_HALL),
                             @ExampleObject(name = "Non-positive price", value = ApiExamples.BAD_PRICE)}))
     @ApiResponse(responseCode = "404", description = "Session does not exist",
@@ -107,16 +105,20 @@ public interface AdminApi {
                             examples = @ExampleObject(value = ApiExamples.SESSION_UPDATE_BODY)))
             @RequestBody Session session);
 
+
     @Operation(summary = "Partially update session (JSON Merge Patch, RFC 7386)",
             description = "Send only the fields to change with Content-Type application/merge-patch+json, "
                     + "for example {\"price\": 175}. A field set to null is removed. "
-                    + "The result is validated like a normal update.")
+                    + "The result is validated like a normal update. "
+                    + "The same URL is used for JSON Merge Patch; the method is chosen by Content-Type.")
     @ApiResponse(responseCode = "200", description = "Session updated",
             content = @Content(schema = @Schema(implementation = Session.class),
                     examples = @ExampleObject(value = ApiExamples.SESSION_UPDATED)))
     @ApiResponse(responseCode = "400", description = "Malformed patch or invalid result",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = ApiExamples.BAD_PRICE)))
+                    examples = {
+                        @ExampleObject(name = "Hall out of range", value = ApiExamples.BAD_HALL),
+                        @ExampleObject(name = "Non-positive price", value = ApiExamples.BAD_PRICE)}))
     @ApiResponse(responseCode = "404", description = "Session does not exist",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject(value = ApiExamples.NOT_FOUND_SESSION)))
@@ -133,11 +135,13 @@ public interface AdminApi {
                             examples = @ExampleObject(value = ApiExamples.MERGE_PATCH_BODY)))
             @RequestBody String patch);
 
+
     @Operation(summary = "Partially update session (JSON Patch, RFC 6902)",
             description = "Send an array of operations (add, remove, replace, move, copy, test) with "
                     + "Content-Type application/json-patch+json, for example "
                     + "[{\"op\":\"replace\",\"path\":\"/price\",\"value\":175}]. "
-                    + "The result is validated like a normal update.")
+                    + "The result is validated like a normal update. "
+                    + "The same URL is used for JSON Patch; the method is chosen by Content-Type.")
     @ApiResponse(responseCode = "200", description = "Session updated",
             content = @Content(schema = @Schema(implementation = Session.class),
                     examples = @ExampleObject(value = ApiExamples.SESSION_UPDATED)))
@@ -162,7 +166,9 @@ public interface AdminApi {
                             examples = @ExampleObject(value = ApiExamples.JSON_PATCH_BODY)))
             @RequestBody String patch);
 
-    @Operation(summary = "Delete session", description = "Deletes the session by its identifier.")
+
+    @Operation(summary = "Delete session",
+            description = "Deletes the session by its identifier.")
     @ApiResponse(responseCode = "204", description = "Session deleted")
     @ApiResponse(responseCode = "404", description = "Session does not exist",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
@@ -172,16 +178,19 @@ public interface AdminApi {
             @Parameter(description = "Session identifier", example = "1")
             @PathVariable("id") Long id);
 
-    // tickets
 
-    @Operation(summary = "List tickets", description = "Returns all sold tickets.")
+    // tickets
+    @Operation(summary = "List tickets",
+            description = "Returns all sold tickets.")
     @ApiResponse(responseCode = "200", description = "List returned",
             content = @Content(array = @ArraySchema(schema = @Schema(implementation = Ticket.class)),
                     examples = @ExampleObject(value = ApiExamples.TICKET_LIST)))
     @GetMapping("/tickets")
     List<Ticket> tickets();
 
-    @Operation(summary = "Get ticket", description = "Returns one ticket by its identifier.")
+
+    @Operation(summary = "Get ticket",
+            description = "Returns one ticket by its identifier.")
     @ApiResponse(responseCode = "200", description = "Ticket found",
             content = @Content(schema = @Schema(implementation = Ticket.class),
                     examples = @ExampleObject(value = ApiExamples.TICKET)))
@@ -192,6 +201,7 @@ public interface AdminApi {
     Ticket getTicket(
             @Parameter(description = "Ticket identifier", example = "1")
             @PathVariable("id") Long id);
+
 
     @Operation(summary = "Delete ticket",
             description = "Deletes the ticket and makes its seat free again.")

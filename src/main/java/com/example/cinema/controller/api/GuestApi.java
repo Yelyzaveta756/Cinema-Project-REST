@@ -6,7 +6,6 @@ import com.example.cinema.model.Session;
 import com.example.cinema.model.Ticket;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -33,7 +32,7 @@ public interface GuestApi {
     @GetMapping
     List<Session> sessions();
 
-    @Operation(summary = "Get session",
+    @Operation(operationId = "guestGetSession", summary = "Get session",
             description = "Returns one session by its identifier.")
     @ApiResponse(responseCode = "200", description = "Session found",
             content = @Content(schema = @Schema(implementation = Session.class),
@@ -45,6 +44,7 @@ public interface GuestApi {
     Session getSession(
             @Parameter(description = "Session identifier", example = "1")
             @PathVariable("id") Long id);
+
 
     @Operation(summary = "List seats of a session",
             description = "Returns all seats of the session with their row, number and booking status. "
@@ -60,12 +60,11 @@ public interface GuestApi {
             @Parameter(description = "Session identifier", example = "1")
             @PathVariable("id") Long id);
 
+    
     @Operation(summary = "Book a ticket",
             description = "Books a free seat of the session for the given customer. "
                     + "The price is calculated by the price policy (last row costs 30% more).")
     @ApiResponse(responseCode = "201", description = "Ticket created",
-            headers = @Header(name = "Location", description = "URL of the created ticket",
-                    schema = @Schema(type = "string", example = "/admin/tickets/1")),
             content = @Content(schema = @Schema(implementation = Ticket.class),
                     examples = @ExampleObject(value = ApiExamples.TICKET)))
     @ApiResponse(responseCode = "400",

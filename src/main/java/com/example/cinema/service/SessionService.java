@@ -1,6 +1,7 @@
 package com.example.cinema.service;
 
 import com.example.cinema.controller.dto.PageResponse;
+import com.example.cinema.exception.BadRequestException;
 import com.example.cinema.exception.ResourceNotFoundException;
 import com.example.cinema.model.Seat;
 import com.example.cinema.model.Session;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class SessionService {
@@ -89,16 +91,22 @@ public class SessionService {
 
     private void validate(Session s) {
         if (s.getMovieTitle() == null || s.getMovieTitle().isBlank()) {
-            throw new IllegalArgumentException("movieTitle must not be empty");
+            throw new BadRequestException("movieTitle must not be empty");
         }
-        if (s.getStartTime() == null || s.getStartTime().isBlank()) {
-            throw new IllegalArgumentException("startTime must not be empty");
+        if (s.getStartTime() == null) {
+            throw new BadRequestException("startTime must not be empty");
+        }
+        if(s.getHall() == null) {
+            throw new BadRequestException("hall must not be empty");
         }
         if (s.getHall() < 1 || s.getHall() > 6) {
-            throw new IllegalArgumentException("hall must be between 1 and 6");
+            throw new BadRequestException("hall must be between 1 and 6");
+        }
+        if(s.getPrice() == null){
+            throw new BadRequestException("price must not be empty");
         }
         if (s.getPrice() <= 0) {
-            throw new IllegalArgumentException("price must be positive");
+            throw new BadRequestException("price must be positive");
         }
     }
 
@@ -106,16 +114,16 @@ public class SessionService {
                                         Double minPrice, Double maxPrice,
                                         int page, int size) {
         if (page < 0) {
-            throw new IllegalArgumentException("page must be 0 or greater");
+            throw new BadRequestException("page must be 0 or greater");
         }
         if (size < 1 || size > 100) {
-            throw new IllegalArgumentException("size must be between 1 and 100");
+            throw new BadRequestException("size must be between 1 and 100");
         }
 
         List<Session> filtered = sessionRepository.findAll().stream()
                 .filter(s -> movie == null || movie.isBlank()
                         || s.getMovieTitle().toLowerCase().contains(movie.toLowerCase()))
-                .filter(s -> hall == null || s.getHall() == hall)
+                .filter(s -> hall == null || Objects.equals(s.getHall(), hall))
                 .filter(s -> minPrice == null || s.getPrice() >= minPrice)
                 .filter(s -> maxPrice == null || s.getPrice() <= maxPrice)
                 .toList();
