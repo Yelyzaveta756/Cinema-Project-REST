@@ -3,6 +3,7 @@ package com.example.cinema.controller.api;
 import com.example.cinema.controller.dto.PageResponse;
 import com.example.cinema.model.Session;
 import com.example.cinema.model.Ticket;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -24,7 +25,8 @@ public interface AdminApi {
 
     // sessions
     @ApiResponse(responseCode = "200", description = "Page returned",
-            content = @Content(examples = @ExampleObject(value = ApiExamples.SESSION_PAGE)))
+            content = @Content(schema = @Schema(implementation = PageResponse.class),
+                    examples = @ExampleObject(value = ApiExamples.SESSION_PAGE)))
     @ApiResponse(responseCode = "400", description = "Invalid page, size, price range or parameter type",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = {
@@ -106,42 +108,19 @@ public interface AdminApi {
             @RequestBody Session session);
 
 
-    @Operation(summary = "Partially update session (JSON Merge Patch, RFC 7386)",
-            description = "Send only the fields to change with Content-Type application/merge-patch+json, "
-                    + "for example {\"price\": 175}. A field set to null is removed. "
-                    + "The result is validated like a normal update. "
-                    + "The same URL is used for JSON Merge Patch; the method is chosen by Content-Type.")
-    @ApiResponse(responseCode = "200", description = "Session updated",
-            content = @Content(schema = @Schema(implementation = Session.class),
-                    examples = @ExampleObject(value = ApiExamples.SESSION_UPDATED)))
-    @ApiResponse(responseCode = "400", description = "Malformed patch or invalid result",
-            content = @Content(schema = @Schema(implementation = ProblemDetail.class),
-                    examples = {
-                        @ExampleObject(name = "Hall out of range", value = ApiExamples.BAD_HALL),
-                        @ExampleObject(name = "Non-positive price", value = ApiExamples.BAD_PRICE)}))
-    @ApiResponse(responseCode = "404", description = "Session does not exist",
-            content = @Content(schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = ApiExamples.NOT_FOUND_SESSION)))
-    @ApiResponse(responseCode = "415", description = "Content-Type is not application/merge-patch+json",
-            content = @Content(schema = @Schema(implementation = ProblemDetail.class),
-                    examples = @ExampleObject(value = ApiExamples.UNSUPPORTED_MEDIA)))
-    @PatchMapping(value = "/sessions/{id}", consumes = ApiExamples.MERGE_PATCH)
-    Session mergePatchSession(
-            @Parameter(description = "Session identifier", example = "1")
-            @PathVariable("id") Long id,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    content = @Content(mediaType = ApiExamples.MERGE_PATCH,
-                            schema = @Schema(type = "object"),
-                            examples = @ExampleObject(value = ApiExamples.MERGE_PATCH_BODY)))
-            @RequestBody String patch);
+    @Operation(summary = "Partially update session (JSON Patch RFC 6902 / JSON Merge Patch RFC 7386)",
+            description = """
+                Two formats are supported on the same URL; the format is chosen by the Content-Type header.
 
+                **JSON Merge Patch (RFC 7386)**, Content-Type: `application/merge-patch+json`. \
+                Send only the fields to change, for example `{"price": 175}`. A field set to null is removed.
 
-    @Operation(summary = "Partially update session (JSON Patch, RFC 6902)",
-            description = "Send an array of operations (add, remove, replace, move, copy, test) with "
-                    + "Content-Type application/json-patch+json, for example "
-                    + "[{\"op\":\"replace\",\"path\":\"/price\",\"value\":175}]. "
-                    + "The result is validated like a normal update. "
-                    + "The same URL is used for JSON Patch; the method is chosen by Content-Type.")
+                **JSON Patch (RFC 6902)**, Content-Type: `application/json-patch+json`. \
+                Send an array of operations (add, remove, replace, move, copy, test), \
+                for example `[{"op":"replace","path":"/price","value":175}]`.
+
+                The result is validated like a normal update. The id cannot be changed.
+                """)
     @ApiResponse(responseCode = "200", description = "Session updated",
             content = @Content(schema = @Schema(implementation = Session.class),
                     examples = @ExampleObject(value = ApiExamples.SESSION_UPDATED)))
@@ -149,21 +128,32 @@ public interface AdminApi {
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = {
                             @ExampleObject(name = "Failed operation", value = ApiExamples.BAD_PATCH_OPERATION),
-                            @ExampleObject(name = "Invalid result", value = ApiExamples.BAD_HALL)}))
+                            @ExampleObject(name = "Hall out of range", value = ApiExamples.BAD_HALL),
+                            @ExampleObject(name = "Non-positive price", value = ApiExamples.BAD_PRICE)}))
     @ApiResponse(responseCode = "404", description = "Session does not exist",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject(value = ApiExamples.NOT_FOUND_SESSION)))
-    @ApiResponse(responseCode = "415", description = "Content-Type is not application/json-patch+json",
+    @ApiResponse(responseCode = "415",
+            description = "Content-Type is neither application/merge-patch+json nor application/json-patch+json",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class),
                     examples = @ExampleObject(value = ApiExamples.UNSUPPORTED_MEDIA)))
-    @PatchMapping(value = "/sessions/{sessionId}", consumes = ApiExamples.JSON_PATCH)
-    Session jsonPatchSession(
+    @PatchMapping(value = "/sessions/{id}", consumes = ApiExamples.MERGE_PATCH)
+    Session mergePatchSession(
             @Parameter(description = "Session identifier", example = "1")
-            @PathVariable("sessionId") Long id,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    content = @Content(mediaType = ApiExamples.JSON_PATCH,
+            @PathVariable("id") Long id,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(content = {
+                    @Content(mediaType = ApiExamples.MERGE_PATCH,
+                            schema = @Schema(type = "object"),
+                            examples = @ExampleObject(name = "JSON Merge Patch", value = ApiExamples.MERGE_PATCH_BODY)),
+                    @Content(mediaType = ApiExamples.JSON_PATCH,
                             schema = @Schema(type = "array"),
-                            examples = @ExampleObject(value = ApiExamples.JSON_PATCH_BODY)))
+                            examples = @ExampleObject(name = "JSON Patch", value = ApiExamples.JSON_PATCH_BODY))})
+            @RequestBody String patch);
+
+    @Hidden
+    @PatchMapping(value = "/sessions/{id}", consumes = ApiExamples.JSON_PATCH)
+    Session jsonPatchSession(
+            @PathVariable("id") Long id,
             @RequestBody String patch);
 
 
