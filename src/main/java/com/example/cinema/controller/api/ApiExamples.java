@@ -87,62 +87,62 @@ public final class ApiExamples {
 
 
     public static final String NOT_FOUND_SESSION = """
-            {"title": "Not Found", "status": 404, "detail": "Session with id 123 not found"}
+            {"detail": "Session with id 123 not found", "status": 404, "title": "Not Found"}
             """;
 
     public static final String NOT_FOUND_SEAT = """
-            {"title": "Not Found", "status": 404, "detail": "Seat with id 123 not found"}
+            {"detail": "Seat with id 123 not found", "status": 404, "title": "Not Found"}
             """;
 
     public static final String NOT_FOUND_TICKET = """
-            {"title": "Not Found", "status": 404, "detail": "Ticket with id 123 not found"}
+            {"detail": "Ticket with id 123 not found", "status": 404, "title": "Not Found"}
             """;
 
     public static final String BAD_PAGE = """
-            {"title": "Bad Request", "status": 400, "detail": "page must be 0 or greater"}
+            {"detail": "page must be 0 or greater", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_SIZE = """
-            {"title": "Bad Request", "status": 400, "detail": "size must be between 1 and 100"}
+            {"detail": "size must be between 1 and 100", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_HALL = """
-            {"title": "Bad Request", "status": 400, "detail": "hall must be between 1 and 6"}
+            {"detail": "hall must be between 1 and 6", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_PRICE = """
-            {"title": "Bad Request", "status": 400, "detail": "price must be positive"}
+            {"detail": "price must be positive", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_TITLE = """
-            {"title": "Bad Request", "status": 400, "detail": "movieTitle must not be empty"}
+            {"detail": "movieTitle must not be empty", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_PRICE_RANGE = """
-            {"title": "Bad Request", "status": 400, "detail": "minPrice must not be greater than maxPrice"}
+            {"detail": "minPrice must not be greater than maxPrice", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_PARAM_TYPE = """
-            {"title": "Bad Request", "status": 400, "detail": "Parameter 'page' must be a number"}
-            """;
+        {"detail": "Failed to convert 'page' with value: 'd'", "status": 400, "title": "Bad Request"}
+        """;
 
     public static final String BAD_PATCH_OPERATION = """
-            {"title": "Bad Request", "status": 400, "detail": "Patch cannot be applied: no such path in target JSON document"}
+            {"detail": "Patch cannot be applied: no such path in target JSON document", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_CUSTOMER_NAME = """
-            {"title": "Bad Request", "status": 400, "detail": "Please enter customer name"}
+            {"detail": "Please enter customer name", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String BAD_SEAT_SESSION = """
-            {"title": "Bad Request", "status": 400, "detail": "Seat does not belong to this session"}
+            {"detail": "Seat does not belong to this session", "status": 400, "title": "Bad Request"}
             """;
 
     public static final String CONFLICT_SEAT = """
-            {"title": "Conflict", "status": 409, "detail": "The seat is already reserved"}
+            {"detail": "The seat is already reserved", "status": 409, "title": "Conflict"}
             """;
 
     public static final String UNSUPPORTED_MEDIA = """
-            {"title": "Unsupported Media Type", "status": 415, "detail": "Content-Type 'application/json' is not supported."}
+            {"detail": "Content-Type 'application/json' is not supported.", "status": 415, "title": "Unsupported Media Type"}
             """;
 }

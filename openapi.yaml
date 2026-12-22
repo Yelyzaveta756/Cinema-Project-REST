@@ -1,0 +1,888 @@
+openapi: 3.1.0
+info:
+  title: Cinema API
+  description: |
+    REST service for a cinema: viewing sessions, booking tickets and managing the schedule.
+
+    **Sessions (guest)**: list sessions, view the seats of a session and book a ticket.
+
+    **Admin**: search sessions with filters and pagination, create, replace, partially update (JSON Patch, JSON Merge Patch) and delete sessions, view and delete tickets.
+
+    Errors are returned as `ProblemDetail` objects (RFC 9457).
+  contact:
+    name: Yelyzaveta Zaichenko
+    email: selanta19@gmail.com
+  version: "1.0"
+servers:
+- url: http://localhost:8080
+  description: Local server
+tags:
+- name: Sessions (guest)
+  description: Viewing sessions and booking tickets
+- name: Admin
+  description: Managing sessions and tickets
+paths:
+  /admin/sessions/{id}:
+    get:
+      tags:
+      - Admin
+      summary: Get session
+      description: Returns one session by its identifier.
+      operationId: adminGetSession
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Session found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                id: 1
+                movieTitle: Dune
+                startTime: 2026-12-05 18:00
+                hall: 1
+                price: 150.0
+        "404":
+          description: Session does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Session with id 123 not found
+                status: 404
+                title: Not Found
+    put:
+      tags:
+      - Admin
+      summary: Replace session
+      description: "Fully updates movie, time, hall and price. The id cannot be changed."
+      operationId: updateSession
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Session"
+            example:
+              movieTitle: Dune
+              startTime: 2026-12-05 18:00
+              hall: 1
+              price: 175
+        required: true
+      responses:
+        "200":
+          description: Session updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                id: 1
+                movieTitle: Dune
+                startTime: 2026-12-05 18:00
+                hall: 1
+                price: 175.0
+        "400":
+          description: Invalid session data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              examples:
+                Empty title:
+                  description: Empty title
+                  value:
+                    detail: movieTitle must not be empty
+                    status: 400
+                    title: Bad Request
+                Hall out of range:
+                  description: Hall out of range
+                  value:
+                    detail: hall must be between 1 and 6
+                    status: 400
+                    title: Bad Request
+                Non-positive price:
+                  description: Non-positive price
+                  value:
+                    detail: price must be positive
+                    status: 400
+                    title: Bad Request
+        "404":
+          description: Session does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Session with id 123 not found
+                status: 404
+                title: Not Found
+    delete:
+      tags:
+      - Admin
+      summary: Delete session
+      description: Deletes the session by its identifier.
+      operationId: deleteSession
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Session deleted
+        "404":
+          description: Session does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Session with id 123 not found
+                status: 404
+                title: Not Found
+    patch:
+      tags:
+      - Admin
+      summary: Partially update session (JSON Patch RFC 6902 / JSON Merge Patch RFC
+        7386)
+      description: |
+        Two formats are supported on the same URL; the format is chosen by the Content-Type header.
+
+        **JSON Merge Patch (RFC 7386)**, Content-Type: `application/merge-patch+json`. Send only the fields to change, for example `{"price": 175}`. A field set to null is removed.
+
+        **JSON Patch (RFC 6902)**, Content-Type: `application/json-patch+json`. Send an array of operations (add, remove, replace, move, copy, test), for example `[{"op":"replace","path":"/price","value":175}]`.
+
+        The result is validated like a normal update. The id cannot be changed.
+      operationId: mergePatchSession
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+            examples:
+              JSON Merge Patch:
+                description: JSON Merge Patch
+                value:
+                  price: 175
+          application/json-patch+json:
+            schema:
+              type: array
+            examples:
+              JSON Patch:
+                description: JSON Patch
+                value:
+                - op: replace
+                  path: /price
+                  value: 175
+        required: true
+      responses:
+        "200":
+          description: Session updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                id: 1
+                movieTitle: Dune
+                startTime: 2026-12-05 18:00
+                hall: 1
+                price: 175.0
+        "400":
+          description: "Malformed patch, failed operation or invalid result"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              examples:
+                Failed operation:
+                  description: Failed operation
+                  value:
+                    detail: "Patch cannot be applied: no such path in target JSON\
+                      \ document"
+                    status: 400
+                    title: Bad Request
+                Hall out of range:
+                  description: Hall out of range
+                  value:
+                    detail: hall must be between 1 and 6
+                    status: 400
+                    title: Bad Request
+                Non-positive price:
+                  description: Non-positive price
+                  value:
+                    detail: price must be positive
+                    status: 400
+                    title: Bad Request
+        "404":
+          description: Session does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Session with id 123 not found
+                status: 404
+                title: Not Found
+        "415":
+          description: Content-Type is neither application/merge-patch+json nor application/json-patch+json
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Content-Type 'application/json' is not supported.
+                status: 415
+                title: Unsupported Media Type
+  /sessions/{id}/book:
+    post:
+      tags:
+      - Sessions (guest)
+      summary: Book a ticket
+      description: Books a free seat of the session for the given customer. The price
+        is calculated by the price policy (last row costs 30% more).
+      operationId: book
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingRequest"
+            example:
+              seatId: 7
+              customerName: Olena
+        required: true
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+              example:
+                id: 1
+                seat:
+                  id: 7
+                  session:
+                    id: 1
+                    movieTitle: Dune
+                    startTime: 2026-12-05 18:00
+                    hall: 1
+                    price: 150.0
+                  row: 1
+                  number: 7
+                  booked: true
+                customerName: Olena
+                price: 150.0
+        "400":
+          description: "Missing seat, blank customer name, or the seat belongs to\
+            \ another session"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              examples:
+                Blank customer name:
+                  description: Blank customer name
+                  value:
+                    detail: Please enter customer name
+                    status: 400
+                    title: Bad Request
+                Seat from another session:
+                  description: Seat from another session
+                  value:
+                    detail: Seat does not belong to this session
+                    status: 400
+                    title: Bad Request
+        "404":
+          description: Session or seat does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              examples:
+                Session not found:
+                  description: Session not found
+                  value:
+                    detail: Session with id 123 not found
+                    status: 404
+                    title: Not Found
+                Seat not found:
+                  description: Seat not found
+                  value:
+                    detail: Seat with id 123 not found
+                    status: 404
+                    title: Not Found
+        "409":
+          description: Seat is already booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: The seat is already reserved
+                status: 409
+                title: Conflict
+  /admin/sessions:
+    get:
+      tags:
+      - Admin
+      operationId: sessions
+      parameters:
+      - name: movie
+        in: query
+        description: Part of the movie title
+        required: false
+        schema:
+          type: string
+        example: dune
+      - name: hall
+        in: query
+        description: Hall number
+        required: false
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: minPrice
+        in: query
+        description: Minimum base price
+        required: false
+        schema:
+          type: number
+          format: double
+        example: 100
+      - name: maxPrice
+        in: query
+        description: Maximum base price
+        required: false
+        schema:
+          type: number
+          format: double
+        example: 200
+      - name: page
+        in: query
+        description: "Page number, starting from 0"
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+        example: 0
+      - name: size
+        in: query
+        description: "Page size, from 1 to 100"
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 10
+        example: 10
+      responses:
+        "200":
+          description: Page returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageResponse"
+              example:
+                content:
+                - id: 1
+                  movieTitle: Dune
+                  startTime: 2026-12-05 18:00
+                  hall: 1
+                  price: 150.0
+                page: 0
+                size: 10
+                totalElements: 1
+                totalPages: 1
+        "400":
+          description: "Invalid page, size, price range or parameter type"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              examples:
+                Negative page:
+                  description: Negative page
+                  value:
+                    detail: page must be 0 or greater
+                    status: 400
+                    title: Bad Request
+                Size out of range:
+                  description: Size out of range
+                  value:
+                    detail: size must be between 1 and 100
+                    status: 400
+                    title: Bad Request
+                minPrice above maxPrice:
+                  description: minPrice above maxPrice
+                  value:
+                    detail: minPrice must not be greater than maxPrice
+                    status: 400
+                    title: Bad Request
+                Not a number:
+                  description: Not a number
+                  value:
+                    detail: "Failed to convert 'page' with value: 'd'"
+                    status: 400
+                    title: Bad Request
+    post:
+      tags:
+      - Admin
+      summary: Create session
+      description: "Creates a session and generates its seats (5 rows of 10). The\
+        \ id in the body is ignored. Hall must be 1-6, price must be positive."
+      operationId: createSession
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Session"
+            example:
+              movieTitle: Oppenheimer
+              startTime: 2026-12-12 19:00
+              hall: 3
+              price: 190
+        required: true
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                id: 4
+                movieTitle: Oppenheimer
+                startTime: 2026-12-12 19:00
+                hall: 3
+                price: 190.0
+        "400":
+          description: Invalid session data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              examples:
+                Empty title:
+                  description: Empty title
+                  value:
+                    detail: movieTitle must not be empty
+                    status: 400
+                    title: Bad Request
+                Hall out of range:
+                  description: Hall out of range
+                  value:
+                    detail: hall must be between 1 and 6
+                    status: 400
+                    title: Bad Request
+                Non-positive price:
+                  description: Non-positive price
+                  value:
+                    detail: price must be positive
+                    status: 400
+                    title: Bad Request
+  /sessions:
+    get:
+      tags:
+      - Sessions (guest)
+      summary: List sessions
+      description: "Returns all cinema sessions with movie, time, hall and base price."
+      operationId: sessions_1
+      responses:
+        "200":
+          description: List returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+              example:
+              - id: 1
+                movieTitle: Dune
+                startTime: 2026-12-05 18:00
+                hall: 1
+                price: 150.0
+              - id: 2
+                movieTitle: Batman
+                startTime: 2026-12-05 20:30
+                hall: 2
+                price: 180.0
+  /sessions/{id}:
+    get:
+      tags:
+      - Sessions (guest)
+      summary: Get session
+      description: Returns one session by its identifier.
+      operationId: guestGetSession
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Session found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                id: 1
+                movieTitle: Dune
+                startTime: 2026-12-05 18:00
+                hall: 1
+                price: 150.0
+        "404":
+          description: Session does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Session with id 123 not found
+                status: 404
+                title: Not Found
+  /sessions/{id}/seats:
+    get:
+      tags:
+      - Sessions (guest)
+      summary: List seats of a session
+      description: "Returns all seats of the session with their row, number and booking\
+        \ status. The seat id from this list is used to book a ticket."
+      operationId: getSeats
+      parameters:
+      - name: id
+        in: path
+        description: Session identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Seats returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Seat"
+              example:
+              - id: 1
+                session:
+                  id: 1
+                  movieTitle: Dune
+                  startTime: 2026-12-05 18:00
+                  hall: 1
+                  price: 150.0
+                row: 1
+                number: 1
+                booked: false
+              - id: 2
+                session:
+                  id: 1
+                  movieTitle: Dune
+                  startTime: 2026-12-05 18:00
+                  hall: 1
+                  price: 150.0
+                row: 1
+                number: 2
+                booked: true
+        "404":
+          description: Session does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Session with id 123 not found
+                status: 404
+                title: Not Found
+  /admin/tickets:
+    get:
+      tags:
+      - Admin
+      summary: List tickets
+      description: Returns all sold tickets.
+      operationId: tickets
+      responses:
+        "200":
+          description: List returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+              example:
+              - id: 1
+                seat:
+                  id: 7
+                  session:
+                    id: 1
+                    movieTitle: Dune
+                    startTime: 2026-12-05 18:00
+                    hall: 1
+                    price: 150.0
+                  row: 1
+                  number: 7
+                  booked: true
+                customerName: Olena
+                price: 150.0
+  /admin/tickets/{id}:
+    get:
+      tags:
+      - Admin
+      summary: Get ticket
+      description: Returns one ticket by its identifier.
+      operationId: getTicket
+      parameters:
+      - name: id
+        in: path
+        description: Ticket identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Ticket found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+              example:
+                id: 1
+                seat:
+                  id: 7
+                  session:
+                    id: 1
+                    movieTitle: Dune
+                    startTime: 2026-12-05 18:00
+                    hall: 1
+                    price: 150.0
+                  row: 1
+                  number: 7
+                  booked: true
+                customerName: Olena
+                price: 150.0
+        "404":
+          description: Ticket does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Ticket with id 123 not found
+                status: 404
+                title: Not Found
+    delete:
+      tags:
+      - Admin
+      summary: Delete ticket
+      description: Deletes the ticket and makes its seat free again.
+      operationId: deleteTicket
+      parameters:
+      - name: id
+        in: path
+        description: Ticket identifier
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "204":
+          description: Ticket deleted
+        "404":
+          description: Ticket does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+              example:
+                detail: Ticket with id 123 not found
+                status: 404
+                title: Not Found
+components:
+  schemas:
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Session identifier
+          example: 1
+        movieTitle:
+          type: string
+          description: Movie title
+          example: Dune
+        startTime:
+          type: string
+          format: date-time
+          description: Start date and time
+          example: 2026-12-05 18:00
+        hall:
+          type: integer
+          format: int32
+          description: Hall number (1-6)
+          example: 1
+        price:
+          type: number
+          format: double
+          description: Base ticket price
+          example: 150.0
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+    BookingRequest:
+      type: object
+      properties:
+        seatId:
+          type: integer
+          format: int64
+          description: Seat identifier
+          example: 10
+        customerName:
+          type: string
+          description: Customer name
+          example: Olena
+    Seat:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Seat identifier
+          example: 7
+        session:
+          $ref: "#/components/schemas/Session"
+          description: Session this seat belongs to
+        row:
+          type: integer
+          format: int32
+          description: Row number
+          example: 1
+        number:
+          type: integer
+          format: int32
+          description: Seat number in the row
+          example: 7
+        booked:
+          type: boolean
+          description: Whether the seat is already booked
+          example: false
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Ticket identifier
+          example: 1
+        seat:
+          $ref: "#/components/schemas/Seat"
+          description: Booked seat
+        customerName:
+          type: string
+          description: Customer name
+          example: Olena
+        price:
+          type: number
+          format: double
+          description: Final price with surcharge
+          example: 150.0
+    PageResponse:
+      type: object
+      description: One page of results
+      properties:
+        content:
+          type: array
+          description: Items on this page
+          items: {}
+        page:
+          type: integer
+          format: int32
+          description: "Page number, starting from 0"
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Requested page size
+          example: 10
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of items after filtering
+          example: 3
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages
+          example: 1

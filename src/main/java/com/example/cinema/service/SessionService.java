@@ -62,6 +62,7 @@ public class SessionService {
     }
 
     public void deleteSession(Long id) {
+        getOrThrow(id);
         sessionRepository.deleteById(id);
     }
 
